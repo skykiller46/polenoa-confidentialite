@@ -19,6 +19,7 @@
 <a id="open" class="button" hidden>Ouvrir Poléos</a>
 <section id="fallback" hidden>
 <p id="browserHelp">Si l’application ne s’ouvre pas, ouvre cette page dans Safari (iPhone) ou Chrome (Android), plutôt que dans le navigateur intégré à ta messagerie. Vérifie que Poléos est à jour.</p>
+<p id="legacy" hidden><a id="legacyOpen" class="button">Ouvrir une ancienne version de Poléos</a></p>
 <p>Tu peux aussi ouvrir Poléos manuellement, aller dans « Mes amis » et rechercher ce pseudonyme :</p>
 <input id="peer" readonly aria-label="Pseudonyme à rechercher">
 <p><button id="copy" type="button">Copier le pseudonyme</button></p>
@@ -42,14 +43,23 @@ if (/^(?:[0-9a-f]{2}){1,96}$/.test(code)) {
       const deepLink="poleos://ami/"+code;
       // Chrome resolves the intent against the actual installed Android package.
       // Keep a user-initiated link, never an automatic redirect.
-      const fallback=new URL(location.href);
-      fallback.searchParams.set("ouverture","indisponible");
-      button.href=android
-        ? "intent://ami/"+code+"#Intent;scheme=poleos;package=com.example.candidat2027;S.browser_fallback_url="+encodeURIComponent(fallback.href)+";end"
-        : deepLink;
+      if(android){
+        const fallback=new URL(location.pathname,location.origin);
+        fallback.searchParams.set("ouverture","indisponible");
+        fallback.hash=code;
+        const androidLink=packageId=>"intent://ami/"+code+"#Intent;scheme=poleos;package="+packageId+
+          ";S.browser_fallback_url="+encodeURIComponent(fallback.href)+";end";
+        button.href=androidLink("com.skynorya.poleos");
+        if(failed){
+          document.getElementById("legacyOpen").href=androidLink("com.example.candidat2027");
+          document.getElementById("legacy").hidden=false;
+          document.getElementById("browserHelp").textContent="Poléos n’a pas pu être ouvert. Essaie dans Chrome ou utilise le pseudonyme ci-dessous.";
+        }
+      }else{
+        button.href=deepLink;
+      }
       button.hidden=false;
       document.getElementById("fallback").hidden=false;
-      if(failed) document.getElementById("browserHelp").textContent="Poléos n’a pas pu être ouvert. Mets l’application à jour, ouvre cette page dans Chrome et réessaie, ou utilise le pseudonyme ci-dessous.";
       const peer=document.getElementById("peer");
       peer.value=name;
       document.getElementById("copy").addEventListener("click",async()=>{
